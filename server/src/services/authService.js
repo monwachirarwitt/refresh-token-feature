@@ -2,6 +2,7 @@ import { prisma } from "../libs/prisma.js";
 import bcrypt from "bcrypt";
 import jwt from "jsonwebtoken";
 import createError from "http-errors";
+import { log } from "console";
 
 // REGISTER
 export const register = async ({ name, email, password }) => {
@@ -30,8 +31,11 @@ export const register = async ({ name, email, password }) => {
   };
 };
 
-// LOGIN
-export const login = async ({ email, password }) => {
+// LOGIN  
+export const login = async ({ body, ipAddress, userAgent }) => {
+
+  const { email, password } = body;
+
   if (!email || !password) {
     throw createError(400, "Email and password are required");
   }
@@ -51,14 +55,34 @@ export const login = async ({ email, password }) => {
     throw createError(400, "Invalid credentials");
   }
 
-  const token = jwt.sign(
+  const accessToken = jwt.sign(
     { id: user.id },
     process.env.JWT_SECRET,
-    { expiresIn: "1d" }
+    { expiresIn: "1m" }
   );
 
+  const refreshToken = jwt.sign(
+    { id: user.id },
+    process.env.REFRESH_SECRET,
+    { expiresIn: "15d" }
+  );
+
+  const decode = jwt.decode(refreshToken);
+
+
+  await prisma.refreshToken.create({
+    data: {
+      userId: user.id,
+      token: refreshToken,
+      expiresAt: new Date(decode.exp * 1000),
+      ipAddress: ipAddress || "n/a",
+      userAgent: userAgent,
+    },
+  });
+
   return {
-    token,
+    accessToken,
+    refreshToken,
     user: {
       id: user.id,
       name: user.name,

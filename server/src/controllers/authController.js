@@ -1,3 +1,4 @@
+import { log } from "console";
 import * as service from "../services/authService.js";
 
 export const register = async (req, res, next) => {
@@ -9,11 +10,29 @@ export const register = async (req, res, next) => {
   }
 };
 
+
+
+
 export const login = async (req, res, next) => {
   try {
-    const result = await service.login(req.body);
-    res.status(200).json(result);
+    const body = req.body;
+    const ipAddress = req.ip;
+    const userAgent = req.headers['user-agent'];
+    const result = await service.login({ body, ipAddress, userAgent });
+    console.log('result', result);
+    res.cookie("refreshToken", result.refreshToken, {
+      httpOnly: false,
+      secure: false,
+      sameSite: "strict",
+      maxAge: 15 * 24 * 60 * 60 * 1000
+    });
+    res.status(200).json({
+      accessToken: result.accessToken,
+      user: result.user,
+    });
+
   } catch (err) {
     next(err);
   }
 };
+

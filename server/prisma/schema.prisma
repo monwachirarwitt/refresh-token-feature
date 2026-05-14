@@ -13,11 +13,12 @@ datasource db {
 }
 
 model User {
-  id       Int    @id @default(autoincrement())
-  name     String
-  email    String @unique
-  password String
-  todos    Todo[]
+  id            Int            @id @default(autoincrement())
+  name          String
+  email         String         @unique
+  password      String
+  todos         Todo[]
+  refreshtokens RefreshToken[]
 }
 
 model Todo {
@@ -26,4 +27,15 @@ model Todo {
   isDone      Boolean @default(false)
   userId      Int
   user        User    @relation(fields: [userId], references: [id])
+}
+
+model RefreshToken {
+  id        Int      @id @default(autoincrement())
+  token     String   @unique
+  createdAt DateTime @default(now())
+  expiresAt DateTime
+  userId    Int
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade) // แนะนำให้เพิ่ม Cascade เวลาลบ User จะได้ลบ Token ทิ้งด้วย
+  ipAddress String? // เปลี่ยนเป็น String? เพื่อความปลอดภัย
+  userAgent String? // เปลี่ยนเป็น String? เพื่อความปลอดภัย
 }
